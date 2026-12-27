@@ -741,7 +741,13 @@ func (c *Container) prepareProcessExec(options *ExecOptions, env []string, sessi
 	// The additional groups must always contain the user's primary group.
 	sgids := []uint32{uint32(execUser.Gid)}
 
-	for _, sgid := range execUser.Sgids {
+	userSgids := execUser.Sgids
+	if options.User == "" && c.config.UserFromKeepID {
+		if userSgids, err = c.keepIDUserSgids(overrides); err != nil {
+			return nil, err
+		}
+	}
+	for _, sgid := range userSgids {
 		sgids = append(sgids, uint32(sgid))
 	}
 

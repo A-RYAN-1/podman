@@ -628,6 +628,19 @@ func WithUser(user string) CtrCreateOption {
 	}
 }
 
+// WithUserFromKeepID marks the user of the container as derived from
+// --userns=keep-id.
+func WithUserFromKeepID() CtrCreateOption {
+	return func(ctr *Container) error {
+		if ctr.valid {
+			return define.ErrCtrFinalized
+		}
+
+		ctr.config.UserFromKeepID = true
+		return nil
+	}
+}
+
 // WithRootFSFromImage sets up a fresh root filesystem using the given image.
 // If useImageConfig is specified, image volumes, environment variables, and
 // other configuration from the image will be added to the config.

@@ -142,6 +142,25 @@ var _ = Describe("Podman UserNS support", func() {
 		Expect(session.OutputToString()).To(ContainSubstring("10:12"))
 	})
 
+	It("podman --userns=keep-id keeps the supplementary groups of the image user", func() {
+		dockerfile := fmt.Sprintf(`FROM %s
+RUN addgroup -g 1000 app && adduser -D -u 1000 -G app app && addgroup -g 1001 extra && addgroup app extra
+USER app`, ALPINE)
+		podmanTest.BuildImage(dockerfile, "keepidgroups", "false")
+		keepID := "--userns=keep-id:uid=1000,gid=1000"
+
+		session := podmanTest.PodmanExitCleanly("run", "-d", "--name", "groups", keepID, "keepidgroups", "top")
+		session = podmanTest.PodmanExitCleanly("exec", "groups", "id", "-G")
+		Expect(session.OutputToString()).To(Equal("1000 1001"))
+
+		session = podmanTest.PodmanExitCleanly("run", "--rm", keepID, "keepidgroups", "id", "-G")
+		Expect(session.OutputToString()).To(Equal("1000 1001"))
+
+		// an explicit group still means no supplementary groups
+		session = podmanTest.PodmanExitCleanly("run", "--rm", keepID, "--user", "1000:1000", "keepidgroups", "id", "-G")
+		Expect(session.OutputToString()).To(Equal("1000"))
+	})
+
 	It("podman --userns=keep-id check passwd", func() {
 		session := podmanTest.Podman([]string{"run", "--userns=keep-id", "alpine", "id", "-un"})
 		session.WaitWithDefaultTimeout()

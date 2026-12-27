@@ -709,7 +709,14 @@ func (c *Container) generateSpec(ctx context.Context) (s *spec.Spec, cleanupFunc
 	}
 
 	// Look up and add groups the user belongs to, if a group wasn't directly specified
-	if !strings.Contains(c.config.User, ":") {
+	if !strings.Contains(c.config.User, ":") || c.config.UserFromKeepID {
+		userSgids := execUser.Sgids
+		if c.config.UserFromKeepID {
+			if userSgids, err = c.keepIDUserSgids(overrides); err != nil {
+				return nil, nil, err
+			}
+		}
+
 		// the gidMappings that are present inside the container user namespace
 		var gidMappings []idtools.IDMap
 
@@ -734,7 +741,7 @@ func (c *Container) generateSpec(ctx context.Context) (s *spec.Spec, cleanupFunc
 				Size:        math.MaxInt32,
 			}}
 		}
-		for _, gid := range execUser.Sgids {
+		for _, gid := range userSgids {
 			isGIDAvailable := false
 			for _, m := range gidMappings {
 				if gid >= m.ContainerID && gid < m.ContainerID+m.Size {
@@ -2861,6 +2868,18 @@ func (c *Container) generateCurrentUserPasswdEntry() (string, int, int, error) {
 	}
 
 	return pwd, uid, rootless.GetRootlessGID(), nil
+}
+
+// keepIDUserSgids returns the supplementary groups of the keep-id user in the
+// container. They are looked up by UID alone, since a lookup which names a group
+// returns none.
+func (c *Container) keepIDUserSgids(overrides *lookup.Overrides) ([]int, error) {
+	uid, _, _ := strings.Cut(c.config.User, ":")
+	execUser, err := lookup.GetUserGroupInfo(*c.state.Mountpoint, uid, overrides)
+	if err != nil {
+		return nil, err
+	}
+	return execUser.Sgids, nil
 }
 
 // Sets the HOME env. variable with precedence: existing home env. variable, execUser home

@@ -213,6 +213,10 @@ type ContainerSecurityConfig struct {
 	// Can be specified by name or UID/GID.
 	// If unset, this will default to UID and GID 0 (root).
 	User string `json:"user,omitempty"`
+	// UserFromKeepID indicates that User was derived from --userns=keep-id
+	// and not given by the user, so the supplementary groups of that UID in
+	// the container still apply although User names a group.
+	UserFromKeepID bool `json:"userFromKeepID,omitempty"`
 	// Groups are additional groups to add the container's user to. These
 	// are resolved within the container using the container's /etc/passwd.
 	Groups []string `json:"groups,omitempty"`

@@ -251,7 +251,7 @@ func namespaceOptions(s *specgen.SpecGenerator, rt *libpod.Runtime, pod *libpod.
 			if err != nil {
 				return nil, err
 			}
-			toReturn = append(toReturn, libpod.WithUser(fmt.Sprintf("%d:%d", uid, gid)))
+			toReturn = append(toReturn, libpod.WithUser(fmt.Sprintf("%d:%d", uid, gid)), libpod.WithUserFromKeepID())
 		}
 	case specgen.FromPod:
 		if pod == nil || infraCtr == nil {
